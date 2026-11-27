@@ -33,6 +33,7 @@ export default function Home() {
   const [file, setFile] = useState<File | null>(null);
   const [fileUrl, setFileUrl] = useState('');
   const platform = useMemo(() => detectPlatform(url.trim()), [url]);
+  const directMediaUrl = useMemo(() => { try { const parsed = new URL(url.trim()); return ['http:', 'https:'].includes(parsed.protocol) && /\\.(mp4|webm|mov|m4v|mp3|wav|ogg|m4a|aac|flac)$/i.test(parsed.pathname) ? parsed.href : ''; } catch { return ''; } }, [url]);
 
   useEffect(() => {
     if (!file) { setFileUrl(''); return; }
@@ -43,8 +44,9 @@ export default function Home() {
 
   function analyze() {
     if (!url.trim()) { setMessage('Paste a video link first.'); return; }
-    if (!platform) { setMessage('This link is not recognized. Try a YouTube, Facebook, TikTok or X URL.'); return; }
-    setMessage(`${platform} link recognized. Vidora cannot extract videos from platform pages. Use the platform's official download/export option, or select a media file you own below.`);
+    if (directMediaUrl) { setMessage('Direct media file detected. Use the download button below.'); return; }
+    if (platform) { setMessage(`${platform} link recognized. This platform does not provide an authorized direct-download link here. Use its official download/export option.`); return; }
+    setMessage('This link is not a direct video or audio file. Paste a direct .mp4, .webm, .mov, .mp3 or other media-file URL.');
   }
 
   return (
@@ -59,6 +61,7 @@ export default function Home() {
           <label htmlFor="video-url">Check a video link</label>
           <div className="input-row"><input id="video-url" value={url} onChange={e => {setUrl(e.target.value);setMessage('');}} onKeyDown={e => e.key === 'Enter' && analyze()} placeholder="https://..." inputMode="url"/><button onClick={analyze}>Check link <span>→</span></button></div>
           {message && <p className="message" role="status">{message}</p>}
+          {directMediaUrl && <a className="save-file direct-download" href={directMediaUrl} download>Download video / audio <span>↓</span></a>}
           <p className="fine">Link checking does not download media. Respect platform terms, copyright and privacy.</p>
         </div>
         <div className="file-tool">
